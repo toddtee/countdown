@@ -8,23 +8,32 @@ I built this in May 2020, during the first COVID lockdown, so I could play Count
 
 ## Hosting a game
 
-1. Open the site and pick **Classic** or **Cats** conundrums. Cats draws from *8 Out of 10 Cats Does Countdown*.
+1. Open the site and press **Play Countdown**.
 2. Share your screen on the video call, **with sound**, so everyone hears the clock music.
 3. Press **Fullscreen** for the full studio feel.
 
 The game is saved in your browser, so a refresh won't lose it. **New Game** reshuffles everything.
 
+### Classroom edition
+
+This fork is set up for high school classes:
+
+- **Adjustable timer.** Pick 0:15 to 2:00 from **Timer**. The clock and its music speed up or slow down to fit, and a readout shows the real time left. Your choice is remembered.
+- **No innuendo.** The *Cats* conundrums and rude words are gone. Conundrums whose scramble or answer contains anything in `src/data/banned-fragments.js` are filtered out by `node scripts/clean-conundrums.js`.
+- **Subject conundrums.** Choose a **Subject** (General, Maths, Science, Sport, Music, Geography, English or History) before pressing **New Conundrum**. The subject is shown on the board as a clue. Subject words live in `src/data/subject-conundrums.json` and are scrambled fresh each time.
+- **Selection rules.** The buttons enforce the show's rules, with a note explaining why a button is greyed out.
+
 ### Letters
 
-Players take turns calling for a **Consonant** or a **Vowel** until all nine tiles are filled. Then press **Start Clock**, and you have 30 seconds to find the longest word. When time's up, **Dictionary Corner** reveals the best you could have had. Cats games allow the rude ones.
+Players take turns calling for a **Consonant** or a **Vowel** until all nine tiles are filled, with at least three vowels and four consonants. Then press **Start Clock** and find the longest word before time runs out. When time's up, **Dictionary Corner** reveals the best you could have had.
 
 ### Numbers
 
-Pick six numbers from **Large** (25, 50, 75, 100) and **Small** (1–10), then press **Target** for a three-digit number to aim for. Use +, −, × and ÷ to get as close as you can. **Solution** shows one way to get there, or as close as it can.
+Pick six numbers from **Large** (25, 50, 75, 100) and **Small** (1–10), with no more than four large, then press **Target** for a three-digit number to aim for. The target can only be drawn once all six numbers are on the board, and the numbers are locked in after that. Use +, −, × and ÷ to get as close as you can. **Solution** shows one way to get there, or as close as it can.
 
 ### Conundrum
 
-Press **New Conundrum** for a scrambled nine-letter word, start the clock, and race to unscramble it. **Reveal** shows the answer.
+Pick a **Subject**, then press **New Conundrum** for a scrambled nine-letter word, start the clock, and race to unscramble it. **Reveal** shows the answer.
 
 ## Running it locally
 

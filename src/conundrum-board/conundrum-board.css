@@ -48,3 +48,13 @@ conundrum-board {
         background-color: #1b4a90;
     }
 }
+
+conundrum-board .conundrum-category {
+    padding: 0.4vw 1vw 0;
+    background: #4784b6;
+    color: white;
+    font-family: var(--board-font);
+    font-size: max(1rem, 2.5vw);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}

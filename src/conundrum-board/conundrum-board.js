@@ -1,5 +1,5 @@
 import { EVENTS } from '../countdown-app/countdown-app';
-import { loadConundrums } from '../data/conundrums';
+import { CATEGORIES, DEFAULT_CATEGORY, categoryLabel, loadConundrums, presentConundrum } from '../data/conundrums';
 
 export class ConundrumBoard extends HTMLElement {
     connectedCallback() {
@@ -16,6 +16,17 @@ export class ConundrumBoard extends HTMLElement {
 
             if (event.target.matches('[value="clear"]')) {
                 this.reset();
+            }
+        })
+
+        this.addEventListener('change', (event) => {
+            if (event.target.matches('[name="category"]')) {
+                const game = this.app.game;
+                game.conundrumCategory = event.target.value;
+                this.app.game = game;
+                // Warm the list so New Conundrum is instant, then hand the keyboard back to the shortcuts.
+                loadConundrums(game.conundrumCategory);
+                event.target.blur();
             }
         })
 
@@ -38,9 +49,16 @@ export class ConundrumBoard extends HTMLElement {
             <div class="controls">
                 <button class="button is-rounded is-small" value="clear">Clear Board</button>
                 <div>
+                    <label class="select is-rounded is-small">
+                        <span class="select-label">Subject</span>
+                        <select name="category" aria-label="Conundrum subject">
+                            ${CATEGORIES.map(({ value, label }) => `<option value="${value}"${value === this.category ? ' selected' : ''}>${label}</option>`).join('')}
+                        </select>
+                    </label>
                     <button class="button is-rounded is-small" value="new">New Conundrum</button>
                     ${this.app.game?.boardConundrum ? `<button class="button is-rounded is-small" value="reveal">Reveal</button>` : ``}
                 </div>
+                ${this.message ? `<span class="rule-hint">${this.message}</span>` : ''}
             </div>
             <div class="board-selection">
                 <button value="letters">Letters</button>
@@ -49,6 +67,7 @@ export class ConundrumBoard extends HTMLElement {
             </div>
         </div>
         <div class="board">
+            ${this.shownCategory ? `<div class="conundrum-category">${this.shownCategory}</div>` : ''}
             <div class="conundrum-board">
                 ${'<div class="letter-tile"></div>'.repeat(this.boardLength)}
             </div>
@@ -64,6 +83,16 @@ export class ConundrumBoard extends HTMLElement {
 
     set state (value) {
         return this.setAttribute('state', value)
+    }
+
+    get category () {
+        return this.app.game?.conundrumCategory ?? DEFAULT_CATEGORY;
+    }
+
+    // Name the subject on the board, as a clue. General conundrums could be anything.
+    get shownCategory () {
+        const category = this.app.game?.boardConundrum?.category;
+        return category && category !== DEFAULT_CATEGORY ? categoryLabel(category) : '';
     }
 
     get conundrumBoard () {
@@ -87,20 +116,29 @@ export class ConundrumBoard extends HTMLElement {
     }
 
     async getNewConundrum () {
-        const conundrums = await loadConundrums(this.app.game.conundrumSet);
+        const category = this.category;
+        const conundrums = await loadConundrums(category);
         const game = this.app.game;
         const used = new Set(game.usedConundrums);
-        const unused = [...conundrums.keys()].filter(index => !used.has(index));
-        if (unused.length < 1) return;
-        const index = unused[Math.floor(Math.random() * unused.length)];
-        game.usedConundrums.push(index);
-        game.boardConundrum = conundrums[index];
+        const unused = conundrums.filter(conundrum => !used.has(conundrum.answer));
+
+        if (unused.length < 1) {
+            this.message = `That's every ${categoryLabel(category)} conundrum this game. Try another subject, or start a new game.`;
+            this.render();
+            return;
+        }
+
+        this.message = '';
+        const conundrum = presentConundrum(unused[Math.floor(Math.random() * unused.length)]);
+        game.usedConundrums.push(conundrum.answer);
+        game.boardConundrum = conundrum;
         this.app.game = game;
         this.render();
     }
 
     reset () {
         this.state = '';
+        this.message = '';
         const game = this.app.game;
         game.boardConundrum = null;
         this.app.game = game;

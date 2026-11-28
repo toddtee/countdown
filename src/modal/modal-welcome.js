@@ -3,14 +3,9 @@ import { EVENTS } from '../countdown-app/countdown-app';
 export class ModalWelcome extends HTMLElement {
     connectedCallback() {
         this.addEventListener('click', (event) => {
-            if (event.target.matches('[data-action="playClassicCountdown"]')) {
+            if (event.target.matches('[data-action="play"]')) {
                 event.preventDefault();
                 this.app.createNewGame();
-            }
-
-            if (event.target.matches('[data-action="playCatsCountdown"]')) {
-                event.preventDefault();
-                this.app.createNewGame(true);
             }
         })
         
@@ -32,13 +27,12 @@ export class ModalWelcome extends HTMLElement {
                     <div class="card">
                         <div class="card-content">
                             <div class="content">
-                                <h4>Welcome to Countdown &mdash; nothing to do with the Channel 4 series, yet coincidentally, a game of letters, numbers and conundrums.</h4>
-                                You may choose to play using conundrums from either the <em>Classic</em> series of Countdown, or from the popular spin-off series <em>8 Out of 10 Cats Does Countdown</em>. Again, just a coincidence.
+                                <h4>Welcome to Countdown &mdash; a classroom game of letters, numbers and conundrums.</h4>
+                                Set the clock to suit your class, and pick a subject for the conundrums &mdash; Maths, Science, Sport, Music and more &mdash; to give students a head start on the answer.
                             </div>
                         </div>
                         <footer class="card-footer">
-                            <a href="#" data-action="playClassicCountdown" class="card-footer-item">Play Classic Countdown</a>
-                            <a href="#" data-action="playCatsCountdown" class="card-footer-item">Play Cats Countdown</a>
+                            <a href="#" data-action="play" class="card-footer-item">Play Countdown</a>
                         </footer>
                     </div>
                 </div>
