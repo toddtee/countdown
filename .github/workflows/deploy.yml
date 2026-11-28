@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+  # Adds a "Run workflow" button on the Actions tab, to redeploy without a new commit.
+  workflow_dispatch:
 
 permissions:
   contents: read

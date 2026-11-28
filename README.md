@@ -1,6 +1,6 @@
 # Countdown
 
-**Play it here: https://surelook.github.io/countdown/**
+**Play it here: https://toddtee.github.io/countdown/**
 
 A game of letters, numbers and conundrums. Any resemblance to a long-running Channel 4 teatime quiz is, of course, entirely coincidental.
 
