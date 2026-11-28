@@ -18,7 +18,7 @@ The game is saved in your browser, so a refresh won't lose it. **New Game** resh
 
 This fork is set up for high school classes:
 
-- **Adjustable timer.** Pick 0:15 to 2:00 from **Timer**. The clock and its music speed up or slow down to fit, and a readout shows the real time left. Your choice is remembered.
+- **Adjustable timer.** Pick 0:15 to 2:00 from **Timer**, and a readout shows the real time left. The music always plays at normal speed. Shorter timers start the clock part way round. Longer ones loop the music's opening bars with the hand at the top, then play the usual 30 seconds. Your choice is remembered.
 - **No innuendo.** The *Cats* conundrums and rude words are gone. Conundrums whose scramble or answer contains anything in `src/data/banned-fragments.js` are filtered out by `node scripts/clean-conundrums.js`.
 - **Subject conundrums.** Choose a **Subject** before pressing **New Conundrum**:
   - **Everyday** (the default): the show's conundrums whose answers a 14-year-old is likely to know. `scripts/everyday-conundrums.py` builds the list from word frequency, minus a hand-picked list of specialist and adult words. See the script for how to re-run it.

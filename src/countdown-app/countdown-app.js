@@ -7,9 +7,8 @@ import { shuffleArray } from '../utils';
 import { SHORTCUTS } from '../shortcuts';
 import clockVideo from '../videos/countdown-clock.mp4';
 import clockPoster from '../images/countdown-clock-placeholder.jpg';
+import { CLOCK_SECONDS, Clock } from './clock';
 
-// The clock video sweeps through its 30 seconds; other lengths change its playback rate.
-const CLOCK_SECONDS = 30;
 export const TIMER_OPTIONS = [15, 30, 45, 60, 90, 120];
 
 export const EVENTS = {
@@ -75,20 +74,21 @@ export class CountdownApp extends HTMLElement {
 
             if (event.target.matches('[value="reset"]')) {
                 this.countingState = '';
-                this.video.pause();
-                this.video.currentTime = 0;
+                this.clock.reset();
                 this.updateTimeRemaining();
             }
 
             if (event.target.matches('[value="play"]')) {
+                // Once time's up, Start Clock goes round again.
+                if (this.clock.finished) this.clock.reset();
                 this.countingState = 'counting';
-                this.applyTimer();
-                this.video.play();
+                this.clock.start();
             }
 
             if (event.target.matches('[value="pause"]')) {
                 this.countingState = 'paused';
-                this.video.pause();
+                this.clock.pause();
+                this.updateTimeRemaining();
             }
 
             if (event.target.matches('[value="fullscreen"]')) {
@@ -124,6 +124,8 @@ export class CountdownApp extends HTMLElement {
 
         this.addEventListener('change', (event) => {
             if (event.target.matches('[name="timer"]')) {
+                // A new length starts the clock afresh.
+                this.countingState = '';
                 this.timerSeconds = +event.target.value;
                 // Hand the keyboard back to the shortcuts.
                 event.target.blur();
@@ -132,12 +134,18 @@ export class CountdownApp extends HTMLElement {
 
         this.render()
 
-        this.video.addEventListener('ended', () => {
-            this.countingState = 'paused';
-            this.updateTimeRemaining();
+        this.clock = new Clock(this.video, {
+            onEnded: () => {
+                this.countingState = 'paused';
+                this.updateTimeRemaining();
+            }
         });
+        this.clock.setSeconds(this.timerSeconds);
 
-        this.video.addEventListener('timeupdate', this.updateTimeRemaining);
+        // The video's timeupdate doesn't fire while the intro loops, so tick the readout ourselves.
+        setInterval(() => {
+            if (this.clock.running) this.updateTimeRemaining();
+        }, 200);
         this.updateTimeRemaining();
     }
 
@@ -148,22 +156,15 @@ export class CountdownApp extends HTMLElement {
 
     set timerSeconds (seconds) {
         Storage.setItem('timerSeconds', seconds);
-        this.applyTimer();
+        this.clock.setSeconds(seconds);
         this.updateTimeRemaining();
-    }
-
-    applyTimer () {
-        // Keep the music in tune when it's slowed down or sped up.
-        this.video.preservesPitch = true;
-        this.video.playbackRate = CLOCK_SECONDS / this.timerSeconds;
     }
 
     // The clock face only has 30 seconds marked on it, so show the real time left alongside.
     updateTimeRemaining = () => {
         const label = this.querySelector('.time-remaining');
         if (!label) return;
-        const elapsed = Math.min(this.video.currentTime / CLOCK_SECONDS, 1) * this.timerSeconds;
-        label.textContent = this.video.ended ? "Time's up!" : formatTime(Math.ceil(this.timerSeconds - elapsed));
+        label.textContent = this.clock.finished ? "Time's up!" : formatTime(Math.ceil(this.clock.remaining));
     }
 
     onKeydown = (event) => {
