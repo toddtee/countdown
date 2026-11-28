@@ -1,9 +1,11 @@
 import classicUrl from './classic-conundrums.json?url';
+import everydayUrl from './everyday-conundrums.json?url';
 import SUBJECT_WORDS from './subject-conundrums.json';
 import { isClean } from './banned-fragments';
 import { shuffleArray } from '../utils';
 
 export const CATEGORIES = [
+    { value: 'everyday', label: 'Everyday' },
     { value: 'general', label: 'General' },
     { value: 'maths', label: 'Maths' },
     { value: 'science', label: 'Science' },
@@ -14,7 +16,12 @@ export const CATEGORIES = [
     { value: 'history', label: 'History' }
 ];
 
-export const DEFAULT_CATEGORY = 'general';
+export const DEFAULT_CATEGORY = 'everyday';
+
+// Categories drawn from the show, which keep its scrambles and aren't named on the board.
+const SHOW_CATEGORIES = { everyday: everydayUrl, general: classicUrl };
+
+export const isShowCategory = (value) => value in SHOW_CATEGORIES;
 
 export const categoryLabel = (value) => CATEGORIES.find(category => category.value === value)?.label;
 
@@ -27,22 +34,24 @@ const scramble = (answer) => {
     return [...answer].sort().join('');
 };
 
-let classicRequest;
+const requests = {};
 
-const loadClassic = () => classicRequest ??= fetch(classicUrl)
+const loadShowCategory = (category) => requests[category] ??= fetch(SHOW_CATEGORIES[category])
     .then(response => response.json())
     .catch(error => {
-        classicRequest = undefined;
+        delete requests[category];
         throw error;
     });
 
 // Resolves to the answers available in a category. General draws from the show's conundrums
-// (already screened by scripts/clean-conundrums.js); subjects scramble their word lists afresh.
+// (already screened by scripts/clean-conundrums.js), and Everyday from the ones with familiar
+// answers (scripts/everyday-conundrums.py). Subjects scramble their word lists afresh.
 export const loadConundrums = async (category = DEFAULT_CATEGORY) => {
     if (SUBJECT_WORDS[category]) {
         return SUBJECT_WORDS[category].map(answer => ({ answer, category }));
     }
-    return (await loadClassic()).map(conundrum => ({ ...conundrum, category: DEFAULT_CATEGORY }));
+    const showCategory = isShowCategory(category) ? category : DEFAULT_CATEGORY;
+    return (await loadShowCategory(showCategory)).map(conundrum => ({ ...conundrum, category: showCategory }));
 };
 
 // The scramble to show for a conundrum picked from loadConundrums().

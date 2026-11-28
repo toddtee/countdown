@@ -20,7 +20,10 @@ This fork is set up for high school classes:
 
 - **Adjustable timer.** Pick 0:15 to 2:00 from **Timer**. The clock and its music speed up or slow down to fit, and a readout shows the real time left. Your choice is remembered.
 - **No innuendo.** The *Cats* conundrums and rude words are gone. Conundrums whose scramble or answer contains anything in `src/data/banned-fragments.js` are filtered out by `node scripts/clean-conundrums.js`.
-- **Subject conundrums.** Choose a **Subject** (General, Maths, Science, Sport, Music, Geography, English or History) before pressing **New Conundrum**. The subject is shown on the board as a clue. Subject words live in `src/data/subject-conundrums.json` and are scrambled fresh each time.
+- **Subject conundrums.** Choose a **Subject** before pressing **New Conundrum**:
+  - **Everyday** (the default): the show's conundrums whose answers a 14-year-old is likely to know. `scripts/everyday-conundrums.py` builds the list from word frequency, minus a hand-picked list of specialist and adult words. See the script for how to re-run it.
+  - **General**: any of the show's conundrums, including the harder words.
+  - **Maths, Science, Sport, Music, Geography, English or History**: the subject is shown on the board as a clue. These words live in `src/data/subject-conundrums.json` and are scrambled fresh each time.
 - **Selection rules.** The buttons enforce the show's rules, with a note explaining why a button is greyed out.
 
 ### Letters

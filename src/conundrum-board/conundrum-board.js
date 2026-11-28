@@ -1,5 +1,5 @@
 import { EVENTS } from '../countdown-app/countdown-app';
-import { CATEGORIES, DEFAULT_CATEGORY, categoryLabel, loadConundrums, presentConundrum } from '../data/conundrums';
+import { CATEGORIES, DEFAULT_CATEGORY, categoryLabel, isShowCategory, loadConundrums, presentConundrum } from '../data/conundrums';
 
 export class ConundrumBoard extends HTMLElement {
     connectedCallback() {
@@ -89,10 +89,10 @@ export class ConundrumBoard extends HTMLElement {
         return this.app.game?.conundrumCategory ?? DEFAULT_CATEGORY;
     }
 
-    // Name the subject on the board, as a clue. General conundrums could be anything.
+    // Name the subject on the board, as a clue. Everyday and General conundrums could be anything.
     get shownCategory () {
         const category = this.app.game?.boardConundrum?.category;
-        return category && category !== DEFAULT_CATEGORY ? categoryLabel(category) : '';
+        return category && !isShowCategory(category) ? categoryLabel(category) : '';
     }
 
     get conundrumBoard () {
