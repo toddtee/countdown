@@ -3,14 +3,9 @@ import { EVENTS } from '../countdown-app/countdown-app';
 export class ModalNewGame extends HTMLElement {
     connectedCallback() {
         this.addEventListener('click', (event) => {
-            if (event.target.matches('[data-action="playClassicCountdown"]')) {
+            if (event.target.matches('[data-action="play"]')) {
                 event.preventDefault();
                 this.app.createNewGame();
-            }
-
-            if (event.target.matches('[data-action="playCatsCountdown"]')) {
-                event.preventDefault();
-                this.app.createNewGame(true);
             }
 
             if (event.target.matches('[data-action="dismiss"]')) {
@@ -53,8 +48,7 @@ export class ModalNewGame extends HTMLElement {
                         </div>
                         <footer class="card-footer">
                         <a href="#" data-action="dismiss" class="card-footer-item">Continue Current Game</a>
-                            <a href="#" data-action="playClassicCountdown" class="card-footer-item">Play Classic Countdown</a>
-                            <a href="#" data-action="playCatsCountdown" class="card-footer-item">Play Cats Countdown</a>
+                            <a href="#" data-action="play" class="card-footer-item">Start New Game</a>
                         </footer>
                     </div>
                 </div>

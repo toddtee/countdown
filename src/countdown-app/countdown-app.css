@@ -39,3 +39,24 @@ countdown-app {
         }
     }
 }
+countdown-app {
+    .time-remaining {
+        display: none;
+        align-self: center;
+        margin: 0 0.5em 0.5em 0;
+        padding: 0.15em 0.6em;
+        border-radius: 9999px;
+        background: rgba(27, 74, 144, 0.85);
+        color: white;
+        font-family: var(--board-font);
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &[counting-state="counting"],
+    &[counting-state="paused"] {
+        .time-remaining {
+            display: inline-block;
+        }
+    }
+}

@@ -1,18 +1,23 @@
 import { Storage } from '../storage';
 import { CONSONANTS } from '../data/consonants';
-import { loadConundrums } from '../data/conundrums';
+import { DEFAULT_CATEGORY, loadConundrums } from '../data/conundrums';
 import { VOWELS } from '../data/vowels';
 import { LARGE, SMALL } from '../data/numbers';
 import { shuffleArray } from '../utils';
 import { SHORTCUTS } from '../shortcuts';
 import clockVideo from '../videos/countdown-clock.mp4';
 import clockPoster from '../images/countdown-clock-placeholder.jpg';
+import { CLOCK_SECONDS, Clock } from './clock';
+
+export const TIMER_OPTIONS = [15, 30, 45, 60, 90, 120];
 
 export const EVENTS = {
     NEW_GAME_CREATED: 'new-game-created',
     GAME_LOADED: 'game-loaded',
     NEW_GAME_REQUESTED: 'new-game-requested'
 }
+
+const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export class CountdownApp extends HTMLElement {
     static get observedAttributes () {
@@ -28,6 +33,13 @@ export class CountdownApp extends HTMLElement {
                 <button class="button is-rounded is-small" value="play"><svg class="button-icon icon-play"><use href="#icon-play"></use></svg> Start Clock</button>
                 <button class="button is-rounded is-small" value="pause"><svg class="button-icon icon-pause"><use href="#icon-pause"></use></svg> Pause Clock</button>
                 <button class="button is-rounded is-small" value="reset"><svg class="button-icon icon-reset"><use href="#icon-reset"></use></svg> Reset Clock</button>
+                <label class="select is-rounded is-small timer-select">
+                    <span class="select-label">Timer</span>
+                    <select name="timer" aria-label="Timer length">
+                        ${TIMER_OPTIONS.map(seconds => `<option value="${seconds}"${seconds === this.timerSeconds ? ' selected' : ''}>${formatTime(seconds)}</option>`).join('')}
+                    </select>
+                </label>
+                <span class="time-remaining" aria-live="off"></span>
                 <button class="button is-rounded is-small shortcuts-button" value="shortcuts"><svg class="button-icon"><use href="#icon-keyboard"></use></svg> Shortcuts</button>
                 <button class="button is-rounded is-small fullscreen-button" value="fullscreen">
                     <svg class="button-icon icon-expand"><use href="#icon-expand"></use></svg>
@@ -62,18 +74,21 @@ export class CountdownApp extends HTMLElement {
 
             if (event.target.matches('[value="reset"]')) {
                 this.countingState = '';
-                this.video.pause();
-                this.video.currentTime = 0;
+                this.clock.reset();
+                this.updateTimeRemaining();
             }
 
             if (event.target.matches('[value="play"]')) {
+                // Once time's up, Start Clock goes round again.
+                if (this.clock.finished) this.clock.reset();
                 this.countingState = 'counting';
-                this.video.play();
+                this.clock.start();
             }
 
             if (event.target.matches('[value="pause"]')) {
                 this.countingState = 'paused';
-                this.video.pause();
+                this.clock.pause();
+                this.updateTimeRemaining();
             }
 
             if (event.target.matches('[value="fullscreen"]')) {
@@ -107,15 +122,56 @@ export class CountdownApp extends HTMLElement {
             if (event.key === ' ') event.preventDefault();
         });
 
+        this.addEventListener('change', (event) => {
+            if (event.target.matches('[name="timer"]')) {
+                // A new length starts the clock afresh.
+                this.countingState = '';
+                this.timerSeconds = +event.target.value;
+                // Hand the keyboard back to the shortcuts.
+                event.target.blur();
+            }
+        });
+
         this.render()
 
-        this.video.addEventListener('ended', () => {
-            this.countingState = 'paused';
+        this.clock = new Clock(this.video, {
+            onEnded: () => {
+                this.countingState = 'paused';
+                this.updateTimeRemaining();
+            }
         });
+        this.clock.setSeconds(this.timerSeconds);
+
+        // The video's timeupdate doesn't fire while the intro loops, so tick the readout ourselves.
+        setInterval(() => {
+            if (this.clock.running) this.updateTimeRemaining();
+        }, 200);
+        this.updateTimeRemaining();
+    }
+
+    get timerSeconds () {
+        const seconds = Storage.getItem('timerSeconds');
+        return TIMER_OPTIONS.includes(seconds) ? seconds : CLOCK_SECONDS;
+    }
+
+    set timerSeconds (seconds) {
+        Storage.setItem('timerSeconds', seconds);
+        this.clock.setSeconds(seconds);
+        this.updateTimeRemaining();
+    }
+
+    // The clock face only has 30 seconds marked on it, so show the real time left alongside.
+    updateTimeRemaining = () => {
+        const label = this.querySelector('.time-remaining');
+        if (!label) return;
+        label.textContent = this.clock.finished ? "Time's up!" : formatTime(Math.ceil(this.clock.remaining));
     }
 
     onKeydown = (event) => {
         if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+        // Leave a focused dropdown to the keyboard.
+        if (event.target.matches?.('select')) return;
 
         const key = event.key === '?' ? '/' : event.key.length === 1 ? event.key.toLowerCase() : event.key;
         const openModal = this.querySelector('.modal.is-active');
@@ -172,7 +228,7 @@ export class CountdownApp extends HTMLElement {
     }
 
     get countingState () {
-        this.getAttribute('counting-state');
+        return this.getAttribute('counting-state');
     }
 
     set countingState (value) {
@@ -202,23 +258,25 @@ export class CountdownApp extends HTMLElement {
     loadGame () {
         const game = this.game;
 
-        // Saves from before conundrums were loaded on demand hold the whole shuffled list.
-        if (game.conundrums) {
-            game.conundrumSet = game.conundrums.some(conundrum => conundrum.type) ? 'cats' : 'classic';
+        // Older saves held the whole shuffled list, or indexes into it, and may come from a Cats game.
+        if (!game.conundrumCategory) {
+            game.conundrumCategory = DEFAULT_CATEGORY;
             game.usedConundrums = [];
+            if (game.boardConundrum && !game.boardConundrum.category) game.boardConundrum = null;
             delete game.conundrums;
+            delete game.conundrumSet;
             this.game = game;
         }
 
-        loadConundrums(game.conundrumSet);
+        loadConundrums(game.conundrumCategory);
         this.board = game.board;
         this.dispatchEvent(new Event(EVENTS.GAME_LOADED));
     }
 
-    createNewGame (isCats = false) {
+    createNewGame () {
         this.game = {
             consonants: shuffleArray(shuffleArray(shuffleArray(shuffleArray(CONSONANTS)))),
-            conundrumSet: isCats ? 'cats' : 'classic',
+            conundrumCategory: DEFAULT_CATEGORY,
             usedConundrums: [],
             vowels: shuffleArray(VOWELS),
             boardLetters: [],
@@ -230,12 +288,12 @@ export class CountdownApp extends HTMLElement {
             boardConundrum: null
         }
 
-        loadConundrums(this.game.conundrumSet);
+        loadConundrums(this.game.conundrumCategory);
 
         this.dispatchEvent(new CustomEvent(EVENTS.NEW_GAME_CREATED, {
             bubbles: true,
             detail: {
-                gameMode: isCats ? 'Cats' : 'Classic'
+                gameMode: 'Classroom'
             }
         }));
 
